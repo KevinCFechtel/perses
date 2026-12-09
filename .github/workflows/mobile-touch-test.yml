@@ -32,15 +32,8 @@ jobs:
       - name: Resolve Snapgrid lockfile
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -e npm_config_cache=/tmp/npm-cache -v "$PWD/ui:/app" -w /app node:24 sh -ec '
-            node --input-type=module -e "
-              import fs from \"node:fs\";
-              const p = JSON.parse(fs.readFileSync(\"package-lock.json\", \"utf8\"));
-              for (const k of Object.keys(p.packages)) {
-                if (/node_modules\\/@snapgridjs\\/(react|core|dnd)$/.test(k)) delete p.packages[k];
-              }
-              fs.writeFileSync(\"package-lock.json\", JSON.stringify(p, null, 2) + \"\\n\");
-            "
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm pkg set "overrides.@snapgridjs/core=0.11.0" "overrides.@snapgridjs/dnd=0.11.0"
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact @snapgridjs/react@0.11.0 @snapgridjs/core@0.11.0 @snapgridjs/dnd@0.11.0
             node --input-type=module -e "
               import fs from \"node:fs\";
               const p = JSON.parse(fs.readFileSync(\"package-lock.json\", \"utf8\")).packages;
@@ -56,7 +49,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: resolved-snapgrid-lockfile
-          path: ui/package-lock.json
+          path: |
+            ui/package.json
+            ui/package-lock.json
           retention-days: 7
       - name: Build test image
         run: |
